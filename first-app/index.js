@@ -1,11 +1,7 @@
-const express = require('express');
-const app = express();
+const app = require('./app');
 
-app.get('/', (req, res) => {
-  res.send('Hello World!');
-});
-app.get('/api/courses', (req, res) => {
-    res.send([1,2,3]);
-});
+const port = process.env.PORT || 3000;
 
-app.get()
+app.listen(port, () => {
+  console.log(`Course service listening on port ${port}`);
+});
