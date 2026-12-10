@@ -51,18 +51,36 @@ function fillSelect(selectId, items, idKey, labelFunction) {
 
 // ---------- STUDENTS ----------
 
+let studentsData = [];
+let facultyData = [];
+let coursesData = [];
+
+function matchesSearch(query, values) {
+  const search = query.trim().toLowerCase();
+  return search === '' || values.some(function (value) {
+    return String(value === null || value === undefined ? '' : value).toLowerCase().includes(search);
+  });
+}
+
+function renderStudents() {
+  const query = document.getElementById('student-search').value;
+  let rows = '';
+  for (const s of studentsData) {
+    if (!matchesSearch(query, [s.student_id, s.last_name, s.first_name])) continue;
+    rows += '<tr><td>' + s.student_id + '</td><td>' + esc(s.last_name) + '</td><td>' +
+      esc(s.first_name) + '</td><td>' + esc(s.email) + '</td><td>' +
+      '<button class="btn btn-sm btn-outline-secondary" onclick="editStudent(' + s.student_id + ')">Edit</button> ' +
+      '<button class="btn btn-sm btn-outline-danger" onclick="deleteStudent(' + s.student_id + ')">Delete</button>' +
+      '</td></tr>';
+  }
+  document.getElementById('students-table').innerHTML =
+    rows || '<tr><td colspan="5">No students found.</td></tr>';
+}
+
 async function loadStudents() {
   try {
-    const students = await api('GET', '/students');
-    let rows = '';
-    for (const s of students) {
-      rows += '<tr><td>' + s.student_id + '</td><td>' + esc(s.last_name) + '</td><td>' +
-        esc(s.first_name) + '</td><td>' + esc(s.email) + '</td><td>' +
-        '<button class="btn btn-sm btn-outline-secondary" onclick="editStudent(' + s.student_id + ')">Edit</button> ' +
-        '<button class="btn btn-sm btn-outline-danger" onclick="deleteStudent(' + s.student_id + ')">Delete</button>' +
-        '</td></tr>';
-    }
-    document.getElementById('students-table').innerHTML = rows;
+    studentsData = await api('GET', '/students');
+    renderStudents();
   } catch (err) {
     showMessage(err.message, 'danger');
   }
@@ -129,18 +147,25 @@ function clearStudentForm() {
 
 // ---------- FACULTY ----------
 
+function renderFaculty() {
+  const query = document.getElementById('faculty-search').value;
+  let rows = '';
+  for (const f of facultyData) {
+    if (!matchesSearch(query, [f.faculty_id, f.last_name, f.first_name])) continue;
+    rows += '<tr><td>' + f.faculty_id + '</td><td>' + esc(f.last_name) + '</td><td>' +
+      esc(f.first_name) + '</td><td>' + esc(f.email) + '</td><td>' +
+      '<button class="btn btn-sm btn-outline-secondary" onclick="editFaculty(' + f.faculty_id + ')">Edit</button> ' +
+      '<button class="btn btn-sm btn-outline-danger" onclick="deleteFaculty(' + f.faculty_id + ')">Delete</button>' +
+      '</td></tr>';
+  }
+  document.getElementById('faculty-table').innerHTML =
+    rows || '<tr><td colspan="5">No faculty found.</td></tr>';
+}
+
 async function loadFaculty() {
   try {
-    const faculty = await api('GET', '/faculty');
-    let rows = '';
-    for (const f of faculty) {
-      rows += '<tr><td>' + f.faculty_id + '</td><td>' + esc(f.last_name) + '</td><td>' +
-        esc(f.first_name) + '</td><td>' + esc(f.email) + '</td><td>' +
-        '<button class="btn btn-sm btn-outline-secondary" onclick="editFaculty(' + f.faculty_id + ')">Edit</button> ' +
-        '<button class="btn btn-sm btn-outline-danger" onclick="deleteFaculty(' + f.faculty_id + ')">Delete</button>' +
-        '</td></tr>';
-    }
-    document.getElementById('faculty-table').innerHTML = rows;
+    facultyData = await api('GET', '/faculty');
+    renderFaculty();
   } catch (err) {
     showMessage(err.message, 'danger');
   }
@@ -205,6 +230,22 @@ function clearFacultyForm() {
 
 // ---------- COURSES ----------
 
+function renderCourses() {
+  const query = document.getElementById('course-search').value;
+  let rows = '';
+  for (const c of coursesData) {
+    if (!matchesSearch(query, [c.course_id, c.course_number, c.course_name])) continue;
+    rows += '<tr><td>' + c.course_id + '</td><td>' + esc(c.course_number) + '</td><td>' +
+      esc(c.course_name) + '</td><td>' + esc(c.faculty_first_name + ' ' + c.faculty_last_name) + '</td><td>' +
+      esc(c.enrollment_limit) + '</td><td>' +
+      '<button class="btn btn-sm btn-outline-secondary" onclick="editCourse(' + c.course_id + ')">Edit</button> ' +
+      '<button class="btn btn-sm btn-outline-danger" onclick="deleteCourse(' + c.course_id + ')">Delete</button>' +
+      '</td></tr>';
+  }
+  document.getElementById('courses-table').innerHTML =
+    rows || '<tr><td colspan="6">No courses found.</td></tr>';
+}
+
 async function loadCourses() {
   try {
     // fill the faculty dropdown (a course must belong to an existing faculty member)
@@ -213,17 +254,8 @@ async function loadCourses() {
       return f.last_name + ', ' + f.first_name;
     });
 
-    const courses = await api('GET', '/courses');
-    let rows = '';
-    for (const c of courses) {
-      rows += '<tr><td>' + c.course_id + '</td><td>' + esc(c.course_number) + '</td><td>' +
-        esc(c.course_name) + '</td><td>' + esc(c.faculty_first_name + ' ' + c.faculty_last_name) + '</td><td>' +
-        esc(c.enrollment_limit) + '</td><td>' +
-        '<button class="btn btn-sm btn-outline-secondary" onclick="editCourse(' + c.course_id + ')">Edit</button> ' +
-        '<button class="btn btn-sm btn-outline-danger" onclick="deleteCourse(' + c.course_id + ')">Delete</button>' +
-        '</td></tr>';
-    }
-    document.getElementById('courses-table').innerHTML = rows;
+    coursesData = await api('GET', '/courses');
+    renderCourses();
   } catch (err) {
     showMessage(err.message, 'danger');
   }
