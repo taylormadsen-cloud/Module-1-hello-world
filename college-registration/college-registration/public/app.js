@@ -9,8 +9,13 @@ async function api(method, url, body) {
     options.body = JSON.stringify(body);
   }
   const response = await fetch(url, options);
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Request failed');
+  let data = {};
+  try {
+    data = await response.json();
+  } catch (err) {
+    // the server sent something that isn't JSON
+  }
+  if (!response.ok) throw new Error(data.error || 'Request failed (' + response.status + ')');
   return data;
 }
 
@@ -234,8 +239,12 @@ async function saveCourse(event) {
     faculty_id: Number(document.getElementById('course-faculty').value),
     enrollment_limit: limit === '' ? null : Number(limit)
   };
-  if (!course.course_number || !course.faculty_id) {
-    showMessage('Course number and faculty are required.', 'warning');
+  if (!course.course_number || !course.course_name || !course.faculty_id || !course.enrollment_limit) {
+    showMessage('Course number, course name, faculty and enrollment limit are required.', 'warning');
+    return;
+  }
+  if (!Number.isInteger(course.enrollment_limit) || course.enrollment_limit < 1) {
+    showMessage('Enrollment limit must be a whole number of 1 or more.', 'warning');
     return;
   }
   try {

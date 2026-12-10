@@ -1,6 +1,13 @@
 const express = require('express');
 const db = require('../db');
+const { toId, idParam } = require('../lib/validate');
+const { handleError } = require('../lib/errors');
 const router = express.Router();
+
+// A bad id in the URL (abc, 0, -1, 1.5 ...) is a 400.
+router.param('id', idParam('registration'));
+router.param('studentId', idParam('student'));
+router.param('courseId', idParam('course'));
 
 // Every query returns the student's name, the course, and the faculty member's name.
 const DETAIL_SELECT =
@@ -22,6 +29,13 @@ async function findRegistration(id) {
 // or null if the registration is fine. ignoreId is the registration being updated,
 // so it doesn't count against itself (use 0 when adding a new one).
 async function checkRegistration(student_id, course_id, ignoreId) {
+  if (student_id === null) {
+    return { status: 400, error: 'student_id is required and must be a positive whole number' };
+  }
+  if (course_id === null) {
+    return { status: 400, error: 'course_id is required and must be a positive whole number' };
+  }
+
   const [students] = await db.query('SELECT * FROM student WHERE student_id = ?', [student_id]);
   if (students.length === 0) {
     return { status: 400, error: 'student_id must be an existing student' };
@@ -62,7 +76,7 @@ router.get('/', async (req, res) => {
     const [rows] = await db.query(DETAIL_SELECT);
     res.json(rows);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    handleError(res, err);
   }
 });
 
@@ -74,7 +88,7 @@ router.get('/course/:courseId', async (req, res) => {
     const [rows] = await db.query(DETAIL_SELECT + ' WHERE sc.course_id = ?', [req.params.courseId]);
     res.json(rows);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    handleError(res, err);
   }
 });
 
@@ -86,7 +100,7 @@ router.get('/student/:studentId', async (req, res) => {
     const [rows] = await db.query(DETAIL_SELECT + ' WHERE sc.student_id = ?', [req.params.studentId]);
     res.json(rows);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    handleError(res, err);
   }
 });
 
@@ -97,15 +111,15 @@ router.get('/:id', async (req, res) => {
     if (!registration) return res.status(404).json({ error: 'Registration not found' });
     res.json(registration);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    handleError(res, err);
   }
 });
 
 // CREATE
 router.post('/', async (req, res) => {
   try {
-    const student_id = req.body.student_id || null;
-    const course_id = req.body.course_id || null;
+    const student_id = toId(req.body.student_id);
+    const course_id = toId(req.body.course_id);
     const problem = await checkRegistration(student_id, course_id, 0);
     if (problem) return res.status(problem.status).json({ error: problem.error });
 
@@ -115,7 +129,7 @@ router.post('/', async (req, res) => {
     );
     res.status(201).json({ id: result.insertId, student_id, course_id });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    handleError(res, err);
   }
 });
 
@@ -124,8 +138,8 @@ router.put('/:id', async (req, res) => {
   try {
     const registration = await findRegistration(req.params.id);
     if (!registration) return res.status(404).json({ error: 'Registration not found' });
-    const student_id = req.body.student_id || null;
-    const course_id = req.body.course_id || null;
+    const student_id = toId(req.body.student_id);
+    const course_id = toId(req.body.course_id);
     const problem = await checkRegistration(student_id, course_id, registration.id);
     if (problem) return res.status(problem.status).json({ error: problem.error });
 
@@ -135,7 +149,7 @@ router.put('/:id', async (req, res) => {
     );
     res.json({ id: registration.id, student_id, course_id });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    handleError(res, err);
   }
 });
 
@@ -147,7 +161,7 @@ router.delete('/:id', async (req, res) => {
     await db.query('DELETE FROM student_course WHERE id = ?', [req.params.id]);
     res.json({ message: 'Registration deleted' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    handleError(res, err);
   }
 });
 
