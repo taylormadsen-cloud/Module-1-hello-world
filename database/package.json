@@ -1,0 +1,13 @@
+{
+  "name": "simple-todo-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A simple Express REST API for managing to-do items",
+  "main": "server2.js",
+  "scripts": {
+    "start": "node server2.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
